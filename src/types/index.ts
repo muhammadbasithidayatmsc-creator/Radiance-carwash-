@@ -3,8 +3,7 @@ export type UserRole =
   | 'admin_operasional'
   | 'admin_keuangan'
   | 'kasir'
-  | 'helper'
-  | 'customer';
+  | 'helper';
 
 export type OrderStatus =
   | 'menunggu'
@@ -29,10 +28,25 @@ export interface Profile {
   name: string;
   phone: string;
   email?: string;
+  username?: string;
+  address?: string;
+  bio?: string;
   role: UserRole;
   avatar_url?: string;
+  password_hash?: string;
+  pin_hash?: string;
   status: 'active' | 'inactive';
   created_at: string;
+  updated_at: string;
+}
+
+export interface UserSettings {
+  id: string;
+  user_id: string;
+  theme: 'dark' | 'dim' | 'contrast';
+  notifications_enabled: boolean;
+  sound_enabled: boolean;
+  language: 'id' | 'en';
   updated_at: string;
 }
 

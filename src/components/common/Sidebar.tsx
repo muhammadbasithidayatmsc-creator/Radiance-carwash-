@@ -39,6 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           { label: 'Katalog Layanan', path: '/services', icon: Wrench },
           { label: 'Manajemen User / Tim', path: '/users', icon: UserCheck },
           { label: 'Loyalty & Reward', path: '/rewards', icon: Gift },
+          { label: 'Profil & Akun Saya', path: '/profile', icon: Users },
         ];
       case 'admin_operasional':
         return [
@@ -47,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           { label: 'Tim Helper', path: '/operasional?tab=helpers', icon: UserCheck },
           { label: 'Data Pelanggan', path: '/customers', icon: Users },
           { label: 'Katalog Layanan', path: '/services', icon: Wrench },
+          { label: 'Profil & Akun Saya', path: '/profile', icon: Users },
         ];
       case 'admin_keuangan':
         return [
@@ -55,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           { label: 'Bonus Helper', path: '/keuangan?tab=bonuses', icon: Award },
           { label: 'Laporan & Export Excel', path: '/keuangan?tab=reports', icon: FileSpreadsheet },
           { label: 'Data Pelanggan', path: '/customers', icon: Users },
+          { label: 'Profil & Akun Saya', path: '/profile', icon: Users },
         ];
       case 'kasir':
         return [
@@ -62,19 +65,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate }) => 
           { label: 'Buat Order Baru', path: '/kasir/new', icon: PlusCircle },
           { label: 'Cari & Input Pelanggan', path: '/customers', icon: Users },
           { label: 'Katalog Layanan', path: '/services', icon: Wrench },
+          { label: 'Profil & Akun Saya', path: '/profile', icon: Users },
         ];
       case 'helper':
         return [
           { label: 'Order Saya', path: '/helper', icon: Car },
           { label: 'Foto Before / After', path: '/helper', icon: Camera },
           { label: 'Bonus Saya', path: '/helper?tab=bonuses', icon: Award },
-        ];
-      case 'customer':
-        return [
-          { label: 'Tracking Cucian Live', path: '/customer', icon: Clock },
-          { label: 'Riwayat Transaksi', path: '/customer?tab=history', icon: FileSpreadsheet },
-          { label: 'Poin & Tukar Reward', path: '/customer?tab=rewards', icon: Gift },
-          { label: 'Profil Saya', path: '/profile', icon: Users },
+          { label: 'Profil & Akun Saya', path: '/profile', icon: Users },
         ];
       default:
         return [];

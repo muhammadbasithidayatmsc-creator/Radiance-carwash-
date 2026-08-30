@@ -13,6 +13,7 @@ import {
   Profile,
   Reward,
   Service,
+  UserSettings,
   Vehicle,
   VehiclePhoto,
 } from '../types';
@@ -40,12 +41,13 @@ export class RadianceDatabase extends Dexie {
   notifications!: Table<NotificationItem, string>;
   import_history!: Table<ImportHistoryItem, string>;
   app_settings!: Table<AppSetting, string>;
+  user_settings!: Table<UserSettings, string>;
 
   constructor() {
     super('RadianceCarwashDB');
 
     this.version(1).stores({
-      profiles: 'id, phone, role, status, name, email',
+      profiles: 'id, phone, role, status, name, email, username',
       customers: 'id, phone, name, status, points, total_visits, total_spending, created_at, updated_at',
       vehicles: 'id, customer_id, plate_number, brand, model, vehicle_type, created_at',
       services: 'id, name, status, price, helper_bonus, created_at',
@@ -61,6 +63,7 @@ export class RadianceDatabase extends Dexie {
       notifications: 'id, user_id, is_read, type, created_at',
       import_history: 'id, file_name, status, created_at',
       app_settings: 'key',
+      user_settings: 'id, user_id, updated_at',
     });
   }
 }
@@ -72,8 +75,11 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-owner-kevin',
     name: 'Kevin (Owner)',
+    username: 'kevin_owner',
     phone: '081274208301',
     email: 'kevin@radiance.id',
+    address: 'Jl. Ahmad Yani No. 88, Workshop Utama',
+    bio: 'Founder & Owner Radiance Carwash & Detailing Studio.',
     role: 'super_admin',
     avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -83,8 +89,11 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-ops-budi',
     name: 'Budi Santoso',
+    username: 'budi_ops',
     phone: '081211112222',
     email: 'budi.ops@radiance.id',
+    address: 'Jl. Merdeka No. 12',
+    bio: 'Kepala Operasional & Quality Control Detailing.',
     role: 'admin_operasional',
     avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -94,8 +103,11 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-fin-hendra',
     name: 'Hendra Wijaya',
+    username: 'hendra_fin',
     phone: '081233334444',
     email: 'hendra.fin@radiance.id',
+    address: 'Jl. Sudirman Blok B4',
+    bio: 'Staff Keuangan, Pembukuan & Penggajian Tim.',
     role: 'admin_keuangan',
     avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -105,8 +117,11 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-kasir-siti',
     name: 'Siti Rahma',
+    username: 'siti_kasir',
     phone: '081255556666',
     email: 'siti.kasir@radiance.id',
+    address: 'Jl. Melati No. 5',
+    bio: 'Kasir Front Office & Layanan Pelanggan.',
     role: 'kasir',
     avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -116,8 +131,11 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-kasir-rina',
     name: 'Rina Kartika',
+    username: 'rina_kasir',
     phone: '081277778888',
     email: 'rina.kasir@radiance.id',
+    address: 'Jl. Dahlia No. 19',
+    bio: 'Kasir Shift Sore & Pembayaran.',
     role: 'kasir',
     avatar_url: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -127,7 +145,9 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-helper-ahmad',
     name: 'Ahmad',
+    username: 'ahmad_helper',
     phone: '081311110001',
+    bio: 'Senior Detailer & Specialist Snow Wash.',
     role: 'helper',
     avatar_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -137,7 +157,9 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-helper-rizal',
     name: 'Rizal',
+    username: 'rizal_helper',
     phone: '081311110002',
+    bio: 'Detailer Interior & Vacuum Specialist.',
     role: 'helper',
     avatar_url: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -147,7 +169,9 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-helper-fikri',
     name: 'Fikri',
+    username: 'fikri_helper',
     phone: '081311110003',
+    bio: 'Specialist Paint Correction & Nano Coating.',
     role: 'helper',
     avatar_url: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80',
     status: 'active',
@@ -157,22 +181,13 @@ export const SEED_PROFILES: Profile[] = [
   {
     id: 'p-helper-deni',
     name: 'Deni',
+    username: 'deni_helper',
     phone: '081311110004',
+    bio: 'Specialist Cuci Mesin & Undercarriage.',
     role: 'helper',
     avatar_url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
     status: 'active',
     created_at: new Date(Date.now() - 20 * 86400000).toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'p-cust-andi',
-    name: 'Andi Pratama',
-    phone: '081234567890',
-    email: 'andi.pratama@gmail.com',
-    role: 'customer',
-    avatar_url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
-    status: 'active',
-    created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
     updated_at: new Date().toISOString(),
   },
 ];
@@ -614,6 +629,18 @@ export const initLocalDatabase = async (): Promise<void> => {
       await db.expenses.bulkAdd(SEED_EXPENSES);
       await db.employee_bonuses.bulkAdd(SEED_BONUSES);
       await db.vehicle_photos.bulkAdd(SEED_PHOTOS);
+
+      // Seed initial user settings
+      const defaultSettings: UserSettings[] = SEED_PROFILES.map((p) => ({
+        id: `set-${p.id}`,
+        user_id: p.id,
+        theme: 'dark',
+        notifications_enabled: true,
+        sound_enabled: true,
+        language: 'id',
+        updated_at: new Date().toISOString(),
+      }));
+      await db.user_settings.bulkAdd(defaultSettings);
 
       await db.app_settings.put({
         key: 'last_init_date',

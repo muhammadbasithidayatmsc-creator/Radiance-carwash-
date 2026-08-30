@@ -7,7 +7,6 @@ import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { KasirDashboard } from './pages/kasir/KasirDashboard';
 import { NewOrderPage } from './pages/kasir/NewOrderPage';
 import { HelperDashboard } from './pages/helper/HelperDashboard';
-import { CustomerPortal } from './pages/customer/CustomerPortal';
 import { OperasionalPage } from './pages/operasional/OperasionalPage';
 import { KeuanganPage } from './pages/keuangan/KeuanganPage';
 import { CustomersPage } from './pages/customers/CustomersPage';
@@ -24,8 +23,7 @@ const MainRouter: React.FC = () => {
   // Determine initial path based on role
   useEffect(() => {
     if (role && !currentPath) {
-      if (role === 'customer') setCurrentPath('/customer');
-      else if (role === 'helper') setCurrentPath('/helper');
+      if (role === 'helper') setCurrentPath('/helper');
       else if (role === 'kasir') setCurrentPath('/kasir');
       else if (role === 'admin_operasional') setCurrentPath('/operasional');
       else if (role === 'admin_keuangan') setCurrentPath('/keuangan');
@@ -81,8 +79,6 @@ const MainRouter: React.FC = () => {
         );
       case '/helper':
         return <HelperDashboard onNavigate={navigate} />;
-      case '/customer':
-        return <CustomerPortal />;
       case '/operasional':
         return <OperasionalPage />;
       case '/keuangan':
@@ -99,7 +95,6 @@ const MainRouter: React.FC = () => {
         return <ProfilePage />;
       default:
         // Default fallbacks based on role
-        if (role === 'customer') return <CustomerPortal />;
         if (role === 'helper') return <HelperDashboard onNavigate={navigate} />;
         if (role === 'kasir') return <KasirDashboard onNavigate={navigate} />;
         if (role === 'admin_operasional') return <OperasionalPage />;

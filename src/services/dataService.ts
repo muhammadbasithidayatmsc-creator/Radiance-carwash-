@@ -12,6 +12,7 @@ import { RewardService } from './rewardService';
 import { BackupService } from './backupService';
 import { ReportService } from './reportService';
 import { PdfService } from './pdfService';
+import { UserSettingsService } from './userSettingsService';
 
 import {
   Customer,
@@ -40,10 +41,20 @@ export class RadianceDataService {
   static getProfiles = AuthService.getAllProfiles;
   static getHelpers = AuthService.getHelpers;
   static getProfileById = AuthService.getProfileById;
-  static getProfileByPhone = AuthService.getProfileByPhone;
+  static getProfileByPhone = AuthService.getProfileByPhoneOrUsername;
+  static getProfileByPhoneOrUsername = AuthService.getProfileByPhoneOrUsername;
   static saveProfile = AuthService.saveProfile;
-  static createProfile = AuthService.saveProfile;
+  static createProfile = AuthService.createProfile;
+  static updateMyProfile = AuthService.updateMyProfile;
+  static updateProfileByAdmin = AuthService.updateProfileByAdmin;
+  static changePasswordOrPin = AuthService.changePasswordOrPin;
+  static adminResetSecret = AuthService.adminResetSecret;
+  static toggleUserStatus = AuthService.toggleUserStatus;
   static deleteProfile = AuthService.deleteProfile;
+
+  // User Settings / Preferences
+  static getUserSettings = UserSettingsService.getSettingsByUserId;
+  static saveUserSettings = UserSettingsService.saveSettings;
 
   // Customers & Vehicles
   static getCustomers = CustomerService.getCustomers;

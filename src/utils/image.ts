@@ -1,70 +1,67 @@
 /**
- * Image compression utility to ensure IndexedDB stays lightweight and fast
+ * Client-Side Image Compression Utility
+ * Resizes and compresses images to lightweight Base64 strings for IndexedDB storage
  */
-export const compressImage = async (
+
+export async function compressImage(
   fileOrBase64: File | string,
-  maxWidth = 1280,
-  maxHeight = 1280,
-  quality = 0.75
-): Promise<string> => {
+  maxWidth = 800,
+  maxHeight = 800,
+  quality = 0.85
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
+    const processImageSrc = (src: string) => {
+      const img = new Image();
+      img.src = src;
 
-    img.onload = () => {
-      let width = img.width;
-      let height = img.height;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let { width, height } = img;
 
-      if (width > maxWidth || height > maxHeight) {
+        // Calculate aspect ratio
         if (width > height) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
         } else {
-          width = Math.round((width * maxHeight) / height);
-          maxHeight = height;
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
         }
-      }
 
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
+        canvas.width = width;
+        canvas.height = height;
 
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(typeof fileOrBase64 === 'string' ? fileOrBase64 : '');
-        return;
-      }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas 2D Context tidak tersedia'));
+          return;
+        }
 
-      // Draw and compress to JPEG
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
+        // Draw and compress
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressedBase64);
+      };
 
-      const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
-      resolve(compressedDataUrl);
-    };
-
-    img.onerror = (err) => {
-      console.warn('Failed to compress image, returning fallback', err);
-      if (typeof fileOrBase64 === 'string') {
-        resolve(fileOrBase64);
-      } else {
-        const reader = new FileReader();
-        reader.onload = (e) => resolve(e.target?.result as string);
-        reader.onerror = () => reject(new Error('Gagal membaca file foto'));
-        reader.readAsDataURL(fileOrBase64);
-      }
+      img.onerror = (err) => reject(err);
     };
 
     if (typeof fileOrBase64 === 'string') {
-      img.src = fileOrBase64;
+      if (fileOrBase64.startsWith('data:image') || fileOrBase64.startsWith('http') || fileOrBase64.startsWith('blob:')) {
+        processImageSrc(fileOrBase64);
+      } else {
+        resolve(fileOrBase64);
+      }
     } else {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => reject(new Error('Gagal membaca file foto'));
       reader.readAsDataURL(fileOrBase64);
+      reader.onload = (event) => {
+        processImageSrc(event.target?.result as string);
+      };
+      reader.onerror = (err) => reject(err);
     }
   });
-};
+}

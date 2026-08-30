@@ -1,18 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Profile, UserRole } from '../types';
 import { RadianceDataService } from '../services/dataService';
+import { verifySecret } from '../utils/crypto';
 
 interface AuthContextType {
   user: Profile | null;
   role: UserRole | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (identifier: string, password?: string) => Promise<{ success: boolean; message?: string }>;
+  login: (identifier: string, secret?: string) => Promise<{ success: boolean; message?: string }>;
   loginAsRole: (role: UserRole) => Promise<void>;
   logout: () => Promise<void>;
   switchUser: (profileId: string) => Promise<void>;
+  updateActiveUser: (updatedProfile: Profile) => void;
   availableProfiles: Profile[];
-  refreshProfiles: () => Promise<void>;
+  refreshProfiles: () => Promise<Profile[]>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,7 +25,6 @@ export const ROLE_DEFAULT_PATHS: Record<UserRole, string> = {
   admin_keuangan: '/keuangan',
   kasir: '/kasir',
   helper: '/helper',
-  customer: '/customer',
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -32,7 +33,6 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   admin_keuangan: 'Admin Keuangan',
   kasir: 'Kasir',
   helper: 'Helper / Tukang Cuci',
-  customer: 'Customer',
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -43,8 +43,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshProfiles = async () => {
     try {
       const profiles = await RadianceDataService.getProfiles();
-      setAvailableProfiles(profiles);
-      return profiles;
+      // Only staff roles are allowed
+      const validProfiles = profiles.filter((p) => p.role !== ('customer' as any));
+      setAvailableProfiles(validProfiles);
+      return validProfiles;
     } catch {
       return [];
     }
@@ -60,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const savedProfileId = localStorage.getItem('radiance_active_user_id');
         if (savedProfileId) {
           const found = profiles.find((p) => p.id === savedProfileId);
-          if (found) {
+          if (found && found.status === 'active') {
             setUser(found);
             setIsLoading(false);
             return;
@@ -83,51 +85,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initAuth();
   }, []);
 
-  const login = async (identifier: string, _password?: string): Promise<{ success: boolean; message?: string }> => {
+  const login = async (identifier: string, secret?: string): Promise<{ success: boolean; message?: string }> => {
     setIsLoading(true);
     try {
-      const cleaned = identifier.replace(/\D/g, '');
+      const cleanPhone = identifier.replace(/\D/g, '');
+      const cleanLower = identifier.trim().toLowerCase();
       const profiles = await refreshProfiles();
 
-      // Find by phone or exact match
+      // Find staff user by phone, username, or email
       const matched = profiles.find((p) => {
         const pClean = p.phone.replace(/\D/g, '');
+        const pUsername = p.username?.toLowerCase();
+        const pEmail = p.email?.toLowerCase();
+        const pName = p.name.toLowerCase();
+
         return (
+          (cleanPhone && pClean === cleanPhone) ||
           p.phone === identifier ||
-          pClean === cleaned ||
-          p.name.toLowerCase() === identifier.toLowerCase()
+          (pUsername && pUsername === cleanLower) ||
+          (pEmail && pEmail === cleanLower) ||
+          pName === cleanLower
         );
       });
 
-      if (matched) {
-        setUser(matched);
-        localStorage.setItem('radiance_active_user_id', matched.id);
+      if (!matched) {
         setIsLoading(false);
-        return { success: true };
-      }
-
-      // Check if it matches customer phone
-      const cust = await RadianceDataService.findCustomerByPhone(identifier);
-      if (cust) {
-        // Create or find customer profile
-        const custProfile: Profile = {
-          id: `p-${cust.id}`,
-          name: cust.name,
-          phone: cust.phone,
-          role: 'customer',
-          status: 'active',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+        return {
+          success: false,
+          message: 'Akun staf tidak ditemukan. Pelanggan tidak memiliki akses login ke sistem operasional.',
         };
-        await RadianceDataService.saveProfile(custProfile);
-        setUser(custProfile);
-        localStorage.setItem('radiance_active_user_id', custProfile.id);
-        setIsLoading(false);
-        return { success: true };
       }
 
+      if (matched.status === 'inactive') {
+        setIsLoading(false);
+        return {
+          success: false,
+          message: 'Akun Anda sedang dinonaktifkan oleh Administrator. Hubungi Super Admin.',
+        };
+      }
+
+      // If secret (password or PIN) is provided, verify it if hashed secret exists
+      if (secret) {
+        const hasStoredSecret = matched.password_hash || matched.pin_hash;
+        if (hasStoredSecret) {
+          const passOk = matched.password_hash ? await verifySecret(secret, matched.password_hash) : false;
+          const pinOk = matched.pin_hash ? await verifySecret(secret, matched.pin_hash) : false;
+
+          if (!passOk && !pinOk) {
+            setIsLoading(false);
+            return {
+              success: false,
+              message: 'Password atau PIN yang Anda masukkan salah.',
+            };
+          }
+        }
+      }
+
+      setUser(matched);
+      localStorage.setItem('radiance_active_user_id', matched.id);
       setIsLoading(false);
-      return { success: false, message: 'Nomor telepon atau akun tidak ditemukan.' };
+      return { success: true };
     } catch (e: any) {
       setIsLoading(false);
       return { success: false, message: e.message || 'Gagal login.' };
@@ -137,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginAsRole = async (role: UserRole) => {
     setIsLoading(true);
     const profiles = await refreshProfiles();
-    const target = profiles.find((p) => p.role === role);
+    const target = profiles.find((p) => p.role === role && p.status === 'active') || profiles.find((p) => p.role === role);
     if (target) {
       setUser(target);
       localStorage.setItem('radiance_active_user_id', target.id);
@@ -152,6 +169,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(target);
       localStorage.setItem('radiance_active_user_id', target.id);
     }
+  };
+
+  const updateActiveUser = (updatedProfile: Profile) => {
+    setUser(updatedProfile);
+    localStorage.setItem('radiance_active_user_id', updatedProfile.id);
+    setAvailableProfiles((prev) =>
+      prev.map((p) => (p.id === updatedProfile.id ? updatedProfile : p))
+    );
   };
 
   const logout = async () => {
@@ -170,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginAsRole,
         logout,
         switchUser,
+        updateActiveUser,
         availableProfiles,
         refreshProfiles,
       }}

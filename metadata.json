@@ -1,6 +1,6 @@
 {
   "name": "Radiance Carwash & Autodetailing",
-  "description": "Sistem manajemen operasional carwash & autodetailing terintegrasi untuk Super Admin, Admin Operasional, Keuangan, Kasir, Helper, dan Customer.",
+  "description": "Sistem manajemen operasional workshop carwash & autodetailing local-first (IndexedDB) untuk Super Admin, Admin Operasional, Admin Keuangan, Kasir, dan Helper.",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

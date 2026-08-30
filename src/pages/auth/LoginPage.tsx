@@ -6,7 +6,7 @@ import {
   Sparkles,
   Phone,
   Lock,
-  Database,
+  HardDrive,
   CheckCircle2,
   Users,
 } from 'lucide-react';
@@ -14,7 +14,6 @@ import { useAuth, ROLE_LABELS } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
 import { ConfigModal } from '../../components/common/ConfigModal';
-import { isSupabaseConfigured } from '../../lib/supabase';
 
 interface LoginPageProps {
   onLoginSuccess: () => void;
@@ -24,19 +23,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const { login, loginAsRole, availableProfiles } = useAuth();
   const { success, error } = useToast();
   const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [secret, setSecret] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!identifier) {
-      error('Harap masukkan nomor telepon atau email');
+    if (!identifier.trim()) {
+      error('Harap masukkan nomor WhatsApp, username, atau email staf');
       return;
     }
 
     setIsLoading(true);
-    const res = await login(identifier, password);
+    const res = await login(identifier.trim(), secret || undefined);
     setIsLoading(false);
 
     if (res.success) {
@@ -81,15 +80,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           onClick={() => setIsConfigOpen(true)}
           className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1A1A1A] border border-stone-800 hover:border-orange-500/40 text-xs font-semibold text-stone-300 transition-colors"
         >
-          <Database className="w-3.5 h-3.5 text-orange-400" />
-          <span className="hidden sm:inline">
-            {isSupabaseConfigured ? 'Supabase Connected' : 'Demo Mode'}
-          </span>
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isSupabaseConfigured ? 'bg-emerald-500' : 'bg-amber-500'
-            }`}
-          />
+          <HardDrive className="w-3.5 h-3.5 text-orange-400" />
+          <span className="hidden sm:inline">IndexedDB Local</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
         </button>
       </div>
 
@@ -100,13 +93,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/30 text-orange-400 text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" />
-              Sistem Operasional Terintegrasi
+              Sistem Operasional Workshop
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Cuci & Detailing Mobil dengan Tracking Presisi
+              Portal Staf & Manajemen
             </h2>
             <p className="text-xs sm:text-sm text-stone-400 max-w-sm mx-auto">
-              Pantau progres, kelola operasional, dan tingkatkan loyalitas pelanggan.
+              Sistem lokal-first untuk pengelolaan kasir, antrean cucian, keuangan, dan tim detailing.
             </p>
           </div>
 
@@ -115,7 +108,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1.5">
-                  Nomor Telepon / Email
+                  Nomor WhatsApp / Username / Email
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
@@ -123,17 +116,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
                   <input
                     type="text"
-                    placeholder="Contoh: 081274208301 atau 081234567890"
+                    placeholder="081274208301 atau username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-[#0D0D0D] border border-stone-800 rounded-2xl text-white placeholder-stone-400 text-sm focus:outline-none focus:border-orange-500 transition-colors"
+                    className="w-full pl-10 pr-4 py-3 bg-[#0D0D0D] border border-stone-800 rounded-2xl text-white placeholder-stone-400 text-xs focus:outline-none focus:border-orange-500 transition-colors"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1.5">
-                  Password
+                  Password / PIN (Opsional)
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
@@ -141,10 +134,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
                   <input
                     type="password"
-                    placeholder="Masukkan password akun"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-[#0D0D0D] border border-stone-800 rounded-2xl text-white placeholder-stone-400 text-sm focus:outline-none focus:border-orange-500 transition-colors"
+                    placeholder="Masukkan password atau PIN akun"
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 bg-[#0D0D0D] border border-stone-800 rounded-2xl text-white placeholder-stone-400 text-xs focus:outline-none focus:border-orange-500 transition-colors"
                   />
                 </div>
               </div>
@@ -152,38 +145,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-extrabold rounded-2xl text-sm transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
+                className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-extrabold rounded-2xl text-xs transition-all shadow-xl shadow-orange-500/25 flex items-center justify-center gap-2 group"
               >
                 {isLoading ? (
                   <span>Memproses Masuk...</span>
                 ) : (
                   <>
-                    <span>MASUK</span>
+                    <span>MASUK SEBAGAI STAF</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}
               </button>
             </form>
 
-            {/* Quick Demo Role Picker */}
+            {/* Quick Demo Role Picker (5 Authorized Staff Roles Only) */}
             <div className="pt-4 border-t border-stone-800/80 space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 text-center">
-                Atau Pilih Masuk Cepat Sebagai:
+                Atau Pilih Masuk Cepat Staf:
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {[
                   { role: 'super_admin' as UserRole, label: 'Super Admin', sub: 'Kevin (Owner)' },
-                  { role: 'kasir' as UserRole, label: 'Kasir', sub: 'Siti' },
-                  { role: 'helper' as UserRole, label: 'Helper', sub: 'Ahmad' },
+                  { role: 'kasir' as UserRole, label: 'Kasir', sub: 'Siti Rahma' },
+                  { role: 'helper' as UserRole, label: 'Helper / Detailer', sub: 'Ahmad' },
                   { role: 'admin_operasional' as UserRole, label: 'Operasional', sub: 'Budi' },
                   { role: 'admin_keuangan' as UserRole, label: 'Keuangan', sub: 'Hendra' },
-                  { role: 'customer' as UserRole, label: 'Customer', sub: 'Andi' },
                 ].map((item) => (
                   <button
                     key={item.role}
                     type="button"
                     onClick={() => handleQuickRole(item.role)}
-                    className="p-2.5 rounded-xl bg-[#121212] border border-stone-800 hover:border-orange-500/60 hover:bg-orange-500/10 text-left transition-all text-xs group"
+                    className="p-2.5 rounded-2xl bg-[#121212] border border-stone-800 hover:border-orange-500/60 hover:bg-orange-500/10 text-left transition-all text-xs group"
                   >
                     <p className="font-bold text-white group-hover:text-orange-400 leading-tight">
                       {item.label}
@@ -200,7 +192,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       {/* Footer */}
       <footer className="p-6 text-center text-xs text-stone-400 z-10">
         <p>
-          RADIANCE CARWASH & AUTODETAILING · Owner: Kevin (081274208301)
+          RADIANCE CARWASH & AUTODETAILING · Owner: Kevin (081274208301) · Local-First Database
         </p>
       </footer>
 

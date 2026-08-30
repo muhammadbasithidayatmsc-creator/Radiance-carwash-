@@ -42,8 +42,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              if (role === 'customer') onNavigate('/customer');
-              else if (role === 'helper') onNavigate('/helper');
+              if (role === 'helper') onNavigate('/helper');
               else if (role === 'kasir') onNavigate('/kasir');
               else if (role === 'admin_operasional') onNavigate('/operasional');
               else if (role === 'admin_keuangan') onNavigate('/keuangan');
@@ -117,7 +116,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
                       'admin_keuangan',
                       'kasir',
                       'helper',
-                      'customer',
                     ] as UserRole[]
                   ).map((r) => {
                     const profileForRole = availableProfiles.find((p) => p.role === r);
@@ -133,7 +131,6 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
                           else if (r === 'admin_keuangan') onNavigate('/keuangan');
                           else if (r === 'kasir') onNavigate('/kasir');
                           else if (r === 'helper') onNavigate('/helper');
-                          else if (r === 'customer') onNavigate('/customer');
                           info(`Beralih ke role: ${ROLE_LABELS[r]}`);
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-colors ${

@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx';
 import { db, initLocalDatabase, SEED_PROFILES, SEED_SERVICES, SEED_EXPENSE_CATEGORIES, SEED_REWARDS, SEED_CUSTOMERS, SEED_VEHICLES } from '../lib/db';
 import { formatDate } from '../utils/format';
+import { ROLE_LABELS } from '../contexts/AuthContext';
+import { UserSettings } from '../types';
 
 export interface DatabaseStats {
   profilesCount: number;
@@ -22,6 +24,7 @@ export interface BackupDataPayload {
   exportedAt: string;
   tables: {
     profiles: any[];
+    user_settings: any[];
     customers: any[];
     vehicles: any[];
     services: any[];
@@ -88,7 +91,8 @@ export class BackupService {
   }
 
   /**
-   * Generates and downloads a complete JSON backup file of all IndexedDB tables
+   * Generates and downloads a complete JSON backup file of all IndexedDB tables.
+   * NOTE: For local security, credentials (password_hash / pin_hash) are strictly stripped.
    */
   static async exportFullJsonBackup(): Promise<BackupDataPayload> {
     await initLocalDatabase();
@@ -97,6 +101,7 @@ export class BackupService {
 
     const [
       profiles,
+      user_settings,
       customers,
       vehicles,
       services,
@@ -114,6 +119,7 @@ export class BackupService {
       app_settings,
     ] = await Promise.all([
       db.profiles.toArray(),
+      db.user_settings.toArray(),
       db.customers.toArray(),
       db.vehicles.toArray(),
       db.services.toArray(),
@@ -131,12 +137,19 @@ export class BackupService {
       db.app_settings.toArray(),
     ]);
 
+    // Sanitize sensitive credentials from profiles backup
+    const sanitizedProfiles = profiles.map((p) => {
+      const { password_hash, pin_hash, ...safeProfile } = p;
+      return safeProfile;
+    });
+
     const backupPayload: BackupDataPayload = {
       version: 1,
       appName: 'RADIANCE CARWASH & AUTODETAILING',
       exportedAt: now,
       tables: {
-        profiles,
+        profiles: sanitizedProfiles,
+        user_settings,
         customers,
         vehicles,
         services,
@@ -234,6 +247,7 @@ export class BackupService {
       'rw',
       [
         db.profiles,
+        db.user_settings,
         db.customers,
         db.vehicles,
         db.services,
@@ -254,6 +268,7 @@ export class BackupService {
         // Clear all tables first
         await Promise.all([
           db.profiles.clear(),
+          db.user_settings.clear(),
           db.customers.clear(),
           db.vehicles.clear(),
           db.services.clear(),
@@ -273,6 +288,7 @@ export class BackupService {
 
         // Bulk insert restored data
         if (t.profiles?.length) await db.profiles.bulkAdd(t.profiles);
+        if (t.user_settings?.length) await db.user_settings.bulkAdd(t.user_settings);
         if (t.customers?.length) await db.customers.bulkAdd(t.customers);
         if (t.vehicles?.length) await db.vehicles.bulkAdd(t.vehicles);
         if (t.services?.length) await db.services.bulkAdd(t.services);
@@ -311,6 +327,7 @@ export class BackupService {
       'rw',
       [
         db.profiles,
+        db.user_settings,
         db.customers,
         db.vehicles,
         db.services,
@@ -330,6 +347,7 @@ export class BackupService {
       async () => {
         await Promise.all([
           db.profiles.clear(),
+          db.user_settings.clear(),
           db.customers.clear(),
           db.vehicles.clear(),
           db.services.clear(),
@@ -349,6 +367,16 @@ export class BackupService {
 
         if (resetToSeed) {
           await db.profiles.bulkAdd(SEED_PROFILES);
+          const defaultSettings: UserSettings[] = SEED_PROFILES.map((p) => ({
+            id: `set-${p.id}`,
+            user_id: p.id,
+            theme: 'dark',
+            notifications_enabled: true,
+            sound_enabled: true,
+            language: 'id',
+            updated_at: new Date().toISOString(),
+          }));
+          await db.user_settings.bulkAdd(defaultSettings);
           await db.services.bulkAdd(SEED_SERVICES);
           await db.expense_categories.bulkAdd(SEED_EXPENSE_CATEGORIES);
           await db.rewards.bulkAdd(SEED_REWARDS);
@@ -361,13 +389,15 @@ export class BackupService {
 
   /**
    * Exports an all-in-one multi-sheet Excel file containing all tables
+   * NOTE: User credentials (passwords, PINs, hashes) are strictly omitted.
    */
   static async exportComprehensiveExcelBackup(): Promise<void> {
     await initLocalDatabase();
     const wb = XLSX.utils.book_new();
     const dateStr = new Date().toISOString().split('T')[0];
 
-    const [customers, vehicles, orders, payments, expenses, bonuses, services] = await Promise.all([
+    const [profiles, customers, vehicles, orders, payments, expenses, bonuses, services] = await Promise.all([
+      db.profiles.toArray(),
       db.customers.toArray(),
       db.vehicles.toArray(),
       db.orders.toArray(),
@@ -377,7 +407,22 @@ export class BackupService {
       db.services.toArray(),
     ]);
 
-    // 1. Sheet Pelanggan
+    // 1. Sheet User Sistem (No passwords/PINs)
+    const userSheetData = profiles.map((p) => ({
+      'ID User': p.id,
+      'Nama Lengkap': p.name,
+      'Role': ROLE_LABELS[p.role] || p.role,
+      'Nomor WhatsApp': p.phone,
+      'Email': p.email || '-',
+      'Username': p.username || '-',
+      'Alamat': p.address || '-',
+      'Bio / Catatan': p.bio || '-',
+      'Status': p.status === 'active' ? 'Aktif' : 'Nonaktif',
+      'Tanggal Dibuat': formatDate(p.created_at),
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(userSheetData), 'User Sistem');
+
+    // 2. Sheet Pelanggan
     const customerSheetData = customers.map((c) => ({
       'ID': c.id,
       'Nama Pelanggan': c.name,
@@ -392,7 +437,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(customerSheetData), 'Pelanggan');
 
-    // 2. Sheet Kendaraan
+    // 3. Sheet Kendaraan
     const vehicleSheetData = vehicles.map((v) => ({
       'ID': v.id,
       'Customer ID': v.customer_id,
@@ -405,7 +450,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vehicleSheetData), 'Kendaraan');
 
-    // 3. Sheet Orders
+    // 4. Sheet Orders
     const orderSheetData = orders.map((o) => ({
       'No Invoice': o.invoice_number,
       'Customer ID': o.customer_id,
@@ -419,7 +464,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderSheetData), 'Orders');
 
-    // 4. Sheet Payments
+    // 5. Sheet Payments
     const paymentSheetData = payments.map((p) => ({
       'ID': p.id,
       'Order ID': p.order_id,
@@ -430,7 +475,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paymentSheetData), 'Pembayaran');
 
-    // 5. Sheet Expenses
+    // 6. Sheet Expenses
     const expenseSheetData = expenses.map((e) => ({
       'ID': e.id,
       'Kategori ID': e.category_id,
@@ -440,7 +485,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expenseSheetData), 'Pengeluaran');
 
-    // 6. Sheet Bonuses
+    // 7. Sheet Bonuses
     const bonusSheetData = bonuses.map((b) => ({
       'ID': b.id,
       'Employee ID': b.employee_id,
@@ -451,7 +496,7 @@ export class BackupService {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bonusSheetData), 'Bonus');
 
-    // 7. Sheet Services
+    // 8. Sheet Services
     const serviceSheetData = services.map((s) => ({
       'ID': s.id,
       'Nama Layanan': s.name,

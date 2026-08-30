@@ -28,22 +28,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentPath, onNavigate })
         return [
           { label: 'Antrean', path: '/kasir', icon: Clock },
           { label: 'Order Baru', path: '/kasir/new', icon: PlusCircle, isPrimary: true },
-          { label: 'Customer', path: '/customers', icon: Users },
+          { label: 'Pelanggan', path: '/customers', icon: Users },
           { label: 'Profil', path: '/profile', icon: User },
         ];
       case 'helper':
         return [
-          { label: 'Home', path: '/helper', icon: LayoutDashboard },
+          { label: 'Antrean', path: '/helper', icon: Clock },
           { label: 'Order Saya', path: '/helper', icon: Car, isPrimary: true },
           { label: 'Bonus', path: '/helper?tab=bonuses', icon: Award },
-          { label: 'Profil', path: '/profile', icon: User },
-        ];
-      case 'customer':
-        return [
-          { label: 'Beranda', path: '/customer', icon: LayoutDashboard },
-          { label: 'Cucian', path: '/customer?tab=active', icon: Clock, isPrimary: true },
-          { label: 'Riwayat', path: '/customer?tab=history', icon: FileSpreadsheet },
-          { label: 'Reward', path: '/customer?tab=rewards', icon: Gift },
           { label: 'Profil', path: '/profile', icon: User },
         ];
       case 'admin_operasional':
@@ -51,14 +43,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentPath, onNavigate })
           { label: 'Antrean', path: '/operasional', icon: Clock },
           { label: 'Order Baru', path: '/kasir/new', icon: PlusCircle, isPrimary: true },
           { label: 'Helper', path: '/operasional?tab=helpers', icon: Users },
-          { label: 'Pelanggan', path: '/customers', icon: Users },
+          { label: 'Profil', path: '/profile', icon: User },
         ];
       case 'admin_keuangan':
         return [
           { label: 'Keuangan', path: '/keuangan', icon: DollarSign },
           { label: 'Pengeluaran', path: '/keuangan?tab=expenses', icon: FileSpreadsheet, isPrimary: true },
           { label: 'Bonus', path: '/keuangan?tab=bonuses', icon: Award },
-          { label: 'Laporan', path: '/keuangan?tab=reports', icon: FileSpreadsheet },
+          { label: 'Profil', path: '/profile', icon: User },
         ];
       case 'super_admin':
       default:
@@ -67,7 +59,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentPath, onNavigate })
           { label: 'Antrean', path: '/operasional', icon: Clock },
           { label: 'Order Baru', path: '/kasir/new', icon: PlusCircle, isPrimary: true },
           { label: 'Keuangan', path: '/keuangan', icon: DollarSign },
-          { label: 'Pelanggan', path: '/customers', icon: Users },
+          { label: 'Profil', path: '/profile', icon: User },
         ];
     }
   };
