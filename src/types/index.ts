@@ -79,6 +79,26 @@ export interface Vehicle {
   customer?: any;
 }
 
+export const BUSINESS_INFO = {
+  name: 'Radiance Carwash & Autodetailing',
+  owner: 'Kevin',
+  phone: '0821-7118-8865',
+  whatsapp: '0821-7118-8865',
+  instagram: '@radiancedetailingplg',
+  address: 'Simpang Flyover Sekip, Jl. Sosial No. 66 / Jln Yayasan 1 Lemabang, Palembang',
+  tagline: 'Your Ride Our Pride – Mobil Bersih, Nyaman, & Terawat',
+};
+
+export const SERVICE_CATEGORIES = [
+  'PAKET CUCIAN MOBIL',
+  'PAKET SALON MOBIL & INTERIOR',
+  'PAKET POLES BODY',
+  'PAKET UNDERCARRIAGE & ANTI KARAT',
+  'PAKET NANO COATING LAMINATING',
+] as const;
+
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number] | string;
+
 export interface ServiceStage {
   key: string;
   label: string;
@@ -88,16 +108,37 @@ export interface ServiceStage {
 export interface Service {
   id: string;
   name: string;
-  description: string;
-  category?: string;
+  category: ServiceCategory;
   price: number;
+  description: string;
+  category_note?: string;
+  bonus_helper: number;
+  helper_bonus?: number; // fallback alias
   duration_minutes?: number;
+  duration_days?: string;
+  durability?: string;
+  insurance?: string;
+  benefits?: string[];
+  pickup_delivery_included?: boolean;
   points: number;
   stages?: string[] | ServiceStage[];
-  helper_bonus: number;
   status: 'active' | 'inactive';
+  sort_order?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  service_id: string;
+  service_name: string;
+  service_category?: string;
+  service_price: number;
+  service_description?: string;
+  quantity: number;
+  subtotal: number;
+  helper_bonus?: number;
+  benefits?: string[];
 }
 
 export interface Order {
@@ -106,6 +147,7 @@ export interface Order {
   customer_id: string;
   vehicle_id: string;
   service_id: string;
+  items?: OrderItem[];
   cashier_id?: string;
   helper_id?: string;
   status: OrderStatus;

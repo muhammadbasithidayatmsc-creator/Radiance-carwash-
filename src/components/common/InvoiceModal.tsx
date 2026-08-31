@@ -1,6 +1,6 @@
 import React from 'react';
-import { Printer, Share2, Download, CheckCircle, Clock, Sparkles } from 'lucide-react';
-import { Order } from '../../types';
+import { Printer, Share2, Download, CheckCircle, Clock, Sparkles, Car, Shield, Truck } from 'lucide-react';
+import { Order, BUSINESS_INFO } from '../../types';
 import { formatDate, formatDateTime, formatRupiah } from '../../utils/format';
 
 interface InvoiceModalProps {
@@ -22,20 +22,32 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
     if (phone.startsWith('0')) phone = '62' + phone.substring(1);
     else if (!phone.startsWith('62')) phone = '62' + phone;
 
-    const message = `Halo Kak *${order.customer?.name}*, terima kasih telah mempercayakan kendaraan Anda di *RADIANCE CARWASH & AUTODETAILING*!\n\n` +
+    const itemsText =
+      order.items && order.items.length > 0
+        ? order.items.map((it) => `• *${it.service_name}* (${formatRupiah(it.service_price)})`).join('\n')
+        : `• *${order.service?.name || 'Paket Perawatan Mobil'}* (${formatRupiah(order.subtotal)})`;
+
+    const message =
+      `Halo Kak *${order.customer?.name}*, terima kasih telah mempercayakan kendaraan Anda di *RADIANCE CARWASH & AUTODETAILING*!\n\n` +
       `📄 *INVOICE:* ${order.invoice_number}\n` +
-      `🚗 *Kendaraan:* ${order.vehicle?.brand} ${order.vehicle?.model} (${order.vehicle?.plate_number})\n` +
-      `✨ *Layanan:* ${order.service?.name}\n` +
+      `🚗 *Kendaraan:* ${order.vehicle?.brand || 'Mobil'} ${order.vehicle?.model || ''} (${order.vehicle?.plate_number || '-'})\n\n` +
+      `✨ *LAYANAN & PAKET:*\n${itemsText}\n\n` +
       `👤 *Helper:* ${order.helper?.name || 'Tim Radiance'}\n` +
-      `💰 *Total:* ${formatRupiah(order.total)}\n` +
-      `💳 *Status Bayar:* ${order.payment_status.toUpperCase()}\n` +
-      `📊 *Status Cuci:* ${order.status.toUpperCase()} (${order.progress_percentage}%)\n\n` +
-      `Pantau progres cucian Anda secara live di sistem kami!\n` +
-      `_Radiance Carwash & Autodetailing - Owner: Kevin (081274208301)_`;
+      `💰 *Subtotal:* ${formatRupiah(order.subtotal)}\n` +
+      (order.discount > 0 ? `🎟️ *Diskon:* -${formatRupiah(order.discount)}\n` : '') +
+      `💳 *TOTAL:* ${formatRupiah(order.total)}\n` +
+      `💵 *Dibayar:* ${formatRupiah(order.paid_amount)} (${(order.payment_status || 'belum_bayar').toUpperCase()})\n` +
+      (order.remaining_amount > 0 ? `⚠️ *Sisa Pembayaran:* ${formatRupiah(order.remaining_amount)}\n` : '') +
+      `📊 *Status Pengerjaan:* ${(order.status || 'menunggu').toUpperCase()} (${order.progress_percentage || 0}%)\n\n` +
+      `_${BUSINESS_INFO.tagline}_\n` +
+      `Alamat: ${BUSINESS_INFO.address}\n` +
+      `Owner: ${BUSINESS_INFO.owner} | WA: ${BUSINESS_INFO.whatsapp}`;
 
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank');
   };
+
+  const hasMultipleItems = order.items && order.items.length > 1;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto print:p-0 print:bg-white">
@@ -44,7 +56,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
         <div className="flex items-center justify-between p-4 bg-[#1B1B1B] border-b border-stone-800 print:hidden">
           <span className="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            Official Invoice
+            Official Invoice & Nota Pembayaran
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -81,7 +93,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               CARWASH & AUTODETAILING
             </p>
             <p className="text-[11px] text-stone-400 mt-1 print:text-gray-600">
-              Owner: Kevin · WhatsApp: 081274208301
+              {BUSINESS_INFO.address}
+            </p>
+            <p className="text-[11px] text-stone-400 print:text-gray-600">
+              Owner: {BUSINESS_INFO.owner} · WhatsApp: {BUSINESS_INFO.whatsapp}
             </p>
             <div className="inline-block mt-3 px-3 py-1 bg-stone-900 border border-stone-800 rounded-full text-xs font-mono text-orange-400 font-bold print:bg-gray-100 print:border-gray-300 print:text-black">
               {order.invoice_number}
@@ -95,18 +110,18 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
                 Customer
               </span>
               <p className="font-bold text-white print:text-black text-sm">{order.customer?.name || 'Pelanggan'}</p>
-              <p className="text-stone-400 print:text-gray-600">{order.customer?.phone || '-'}</p>
+              <p className="text-stone-400 print:text-gray-600 font-mono">{order.customer?.phone || '-'}</p>
             </div>
             <div className="text-right">
               <span className="text-stone-400 print:text-gray-600 block text-[10px] uppercase font-semibold">
                 Waktu Transaksi
               </span>
               <p className="font-semibold text-white print:text-black">{formatDateTime(order.created_at)}</p>
-              <p className="text-stone-400 print:text-gray-600">Kasir: {order.cashier?.name || 'Siti'}</p>
+              <p className="text-stone-400 print:text-gray-600">Kasir: {order.cashier?.name || 'Kasir Radiance'}</p>
             </div>
           </div>
 
-          {/* Vehicle & Service Box */}
+          {/* Vehicle & Services Box */}
           <div className="bg-[#191919] border border-stone-800 rounded-2xl p-4 space-y-3 print:bg-gray-50 print:border-gray-200">
             <div className="flex items-center justify-between text-xs pb-2 border-b border-stone-800/60 print:border-gray-200">
               <span className="text-stone-400 print:text-gray-600">Kendaraan:</span>
@@ -114,14 +129,44 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
                 {order.vehicle?.brand} {order.vehicle?.model} ({order.vehicle?.plate_number})
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-stone-800/60 print:border-gray-200">
-              <span className="text-stone-400 print:text-gray-600">Layanan:</span>
-              <span className="font-bold text-orange-400 print:text-black">
-                {order.service?.name}
+
+            {/* Itemized Services list */}
+            <div className="space-y-2 pb-2 border-b border-stone-800/60 print:border-gray-200">
+              <span className="text-[10px] uppercase font-bold text-stone-400 print:text-gray-600 block">
+                Rincian Layanan / Paket:
               </span>
+              {order.items && order.items.length > 0 ? (
+                order.items.map((item, idx) => (
+                  <div key={idx} className="flex items-start justify-between text-xs gap-2">
+                    <div>
+                      <span className="font-bold text-orange-400 print:text-black block">
+                        {item.service_name}
+                      </span>
+                      {item.service_description && (
+                        <span className="text-[10px] text-stone-400 print:text-gray-500 block">
+                          {item.service_description}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono font-bold text-stone-200 print:text-black whitespace-nowrap">
+                      {formatRupiah(item.subtotal || item.service_price)}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-orange-400 print:text-black">
+                    {order.service?.name || 'Paket Perawatan Mobil'}
+                  </span>
+                  <span className="font-mono font-bold text-stone-200 print:text-black">
+                    {formatRupiah(order.subtotal)}
+                  </span>
+                </div>
+              )}
             </div>
+
             <div className="flex items-center justify-between text-xs">
-              <span className="text-stone-400 print:text-gray-600">Helper / Tukang Cuci:</span>
+              <span className="text-stone-400 print:text-gray-600">Helper / Teknisi:</span>
               <span className="font-semibold text-stone-200 print:text-black">
                 {order.helper?.name || 'Tim Radiance'}
               </span>
@@ -132,26 +177,32 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
           <div className="space-y-2 text-xs pt-1 border-t border-stone-800/80 print:border-black">
             <div className="flex justify-between text-stone-400 print:text-gray-700">
               <span>Subtotal Layanan</span>
-              <span className="font-semibold text-stone-200 print:text-black">{formatRupiah(order.subtotal)}</span>
+              <span className="font-semibold text-stone-200 print:text-black font-mono">
+                {formatRupiah(order.subtotal)}
+              </span>
             </div>
             {order.discount > 0 && (
               <div className="flex justify-between text-rose-400 print:text-red-600">
                 <span>Diskon / Promo</span>
-                <span className="font-semibold">- {formatRupiah(order.discount)}</span>
+                <span className="font-semibold font-mono">- {formatRupiah(order.discount)}</span>
               </div>
             )}
             <div className="flex justify-between text-base font-bold text-white print:text-black pt-2 border-t border-dashed border-stone-800 print:border-gray-300">
               <span>TOTAL</span>
-              <span className="text-orange-400 print:text-black font-black text-lg">{formatRupiah(order.total)}</span>
+              <span className="text-orange-400 print:text-black font-black text-lg font-mono">
+                {formatRupiah(order.total)}
+              </span>
             </div>
             <div className="flex justify-between text-stone-300 print:text-black pt-1">
               <span>Jumlah Dibayar</span>
-              <span className="font-bold text-emerald-400 print:text-emerald-700">{formatRupiah(order.paid_amount)}</span>
+              <span className="font-bold text-emerald-400 print:text-emerald-700 font-mono">
+                {formatRupiah(order.paid_amount)}
+              </span>
             </div>
             {order.remaining_amount > 0 && (
               <div className="flex justify-between text-amber-400 print:text-amber-700 font-semibold">
                 <span>Sisa Pembayaran</span>
-                <span>{formatRupiah(order.remaining_amount)}</span>
+                <span className="font-mono">{formatRupiah(order.remaining_amount)}</span>
               </div>
             )}
           </div>
@@ -173,7 +224,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
                   : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
               }`}
             >
-              {order.payment_status.toUpperCase()}
+              {(order.payment_status || 'belum_bayar').toUpperCase()}
             </span>
           </div>
 
@@ -186,8 +237,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
 
           {/* Footer Receipt Note */}
           <div className="text-center text-[10px] text-stone-400 print:text-gray-600 pt-3 border-t border-stone-800/80 print:border-gray-300">
-            <p>Terima kasih atas kunjungan Anda!</p>
-            <p className="mt-0.5">Struk ini adalah bukti pembayaran yang sah.</p>
+            <p className="font-semibold text-stone-300 print:text-black">"{BUSINESS_INFO.tagline}"</p>
+            <p className="mt-0.5">Struk ini adalah bukti pengerjaan & pembayaran yang sah.</p>
           </div>
         </div>
       </div>

@@ -216,7 +216,7 @@ export const KasirDashboard: React.FC<KasirDashboardProps> = ({ onNavigate }) =>
                           : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                       }`}
                     >
-                      {order.payment_status.toUpperCase()}
+                      {(order.payment_status || 'belum_bayar').toUpperCase()}
                     </span>
                   </div>
                 </div>

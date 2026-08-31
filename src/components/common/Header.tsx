@@ -202,7 +202,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
                 />
               ) : (
                 <div className="w-8 h-8 rounded-lg bg-stone-800 flex items-center justify-center text-xs font-bold text-orange-400">
-                  {user?.name?.substring(0, 2).toUpperCase() || 'U'}
+                  {user?.name ? user.name.substring(0, 2).toUpperCase() : 'U'}
                 </div>
               )}
             </button>

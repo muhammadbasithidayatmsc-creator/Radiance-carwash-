@@ -1,6 +1,7 @@
 import { db, initLocalDatabase } from '../lib/db';
 import {
   Order,
+  OrderItem,
   OrderStatus,
   OrderProgress,
   VehiclePhoto,
@@ -21,6 +22,7 @@ export interface CreateOrderPayload {
   vehicle_id?: string;
   service_id?: string;
   serviceId?: string;
+  items?: OrderItem[];
   cashier_id?: string;
   cashierId?: string;
   helper_id?: string;
@@ -62,6 +64,13 @@ export class OrderService {
     await initLocalDatabase();
     const existing = service.id ? await db.services.get(service.id) : undefined;
     const now = new Date().toISOString();
+    const bonus =
+      service.bonus_helper !== undefined
+        ? Number(service.bonus_helper)
+        : service.helper_bonus !== undefined
+        ? Number(service.helper_bonus)
+        : 10000;
+
     const record: Service = {
       id: service.id || `srv-${Date.now()}`,
       name: service.name.trim(),
@@ -70,7 +79,8 @@ export class OrderService {
       price: Number(service.price),
       duration_minutes: service.duration_minutes ? Number(service.duration_minutes) : 45,
       points: service.points !== undefined ? Number(service.points) : 10,
-      helper_bonus: service.helper_bonus !== undefined ? Number(service.helper_bonus) : 10000,
+      helper_bonus: bonus,
+      bonus_helper: bonus,
       status: service.status || 'active',
       created_at: existing?.created_at || service.created_at || now,
       updated_at: now,
@@ -198,9 +208,41 @@ export class OrderService {
     await initLocalDatabase();
     const now = new Date().toISOString();
 
-    const serviceId = orderInput.service_id || orderInput.serviceId!;
-    const service = await db.services.get(serviceId);
-    if (!service) throw new Error('Layanan tidak ditemukan');
+    let primaryServiceId = orderInput.service_id || orderInput.serviceId;
+    let service = primaryServiceId ? await db.services.get(primaryServiceId) : undefined;
+
+    let items: OrderItem[] = orderInput.items || [];
+
+    if (items.length > 0) {
+      if (!primaryServiceId) {
+        primaryServiceId = items[0].service_id;
+      }
+      if (!service) {
+        service = await db.services.get(primaryServiceId);
+      }
+    } else if (service) {
+      items = [
+        {
+          id: `item-${Date.now()}`,
+          service_id: service.id,
+          service_name: service.name,
+          service_category: service.category,
+          service_price: service.price,
+          service_description: service.description,
+          quantity: 1,
+          subtotal: service.price,
+          helper_bonus: service.bonus_helper || service.helper_bonus || 0,
+          benefits: service.benefits,
+        },
+      ];
+    } else {
+      throw new Error('Layanan tidak ditemukan');
+    }
+
+    // Compute subtotal, points, helper bonus
+    const calculatedSubtotal = items.reduce((acc, it) => acc + (it.subtotal || it.service_price * (it.quantity || 1)), 0);
+    const calculatedBonus = items.reduce((acc, it) => acc + (it.helper_bonus || 0) * (it.quantity || 1), 0);
+    const calculatedPoints = Math.max(10, Math.floor(calculatedSubtotal / 10000));
 
     // 1. Resolve or Create Customer
     let customerId = orderInput.customer_id;
@@ -250,7 +292,7 @@ export class OrderService {
     const invoiceNumber = generateInvoiceNumber(totalOrdersCount + 1);
     const orderId = `ord-${Date.now()}`;
 
-    const subtotal = orderInput.subtotal !== undefined ? orderInput.subtotal : service.price;
+    const subtotal = orderInput.subtotal !== undefined ? orderInput.subtotal : calculatedSubtotal;
     const discount = orderInput.discount || 0;
     const total = orderInput.total !== undefined ? orderInput.total : Math.max(0, subtotal - discount);
 
@@ -280,7 +322,8 @@ export class OrderService {
       invoice_number: invoiceNumber,
       customer_id: customerId!,
       vehicle_id: vehicleId || '',
-      service_id: serviceId,
+      service_id: primaryServiceId!,
+      items: items,
       cashier_id: cashierId,
       helper_id: helperId,
       status: 'kendaraan_masuk',
@@ -332,18 +375,18 @@ export class OrderService {
           await (db.customers as any).update(customerId!, {
             total_visits: (customer.total_visits || 0) + 1,
             total_spending: (customer.total_spending || 0) + total,
-            points: (customer.points || 0) + (service.points || 0),
+            points: (customer.points || 0) + calculatedPoints,
             updated_at: now,
           });
         }
 
         // Create initial bonus entry if helper is assigned
-        if (helperId && service.helper_bonus > 0) {
+        if (helperId && calculatedBonus > 0) {
           await db.employee_bonuses.put({
             id: `bon-${Date.now()}`,
             employee_id: helperId,
             order_id: orderId,
-            amount: service.helper_bonus,
+            amount: calculatedBonus,
             status: 'pending',
             bonus_date: now.split('T')[0],
             created_at: now,

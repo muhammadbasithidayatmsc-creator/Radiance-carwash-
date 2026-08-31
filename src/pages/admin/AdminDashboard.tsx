@@ -13,6 +13,7 @@ import {
   Layers,
   ArrowUpRight,
   ShieldAlert,
+  Wrench,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -25,7 +26,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Order, Expense, EmployeeBonus } from '../../types';
+import { Order, Expense, EmployeeBonus, Service } from '../../types';
 import { RadianceDataService } from '../../services/dataService';
 import { formatRupiah, formatDateTime, ORDER_STATUS_DETAILS } from '../../utils/format';
 
@@ -37,20 +38,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [bonuses, setBonuses] = useState<EmployeeBonus[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [oList, eList, bList] = await Promise.all([
+        const [oList, eList, bList, sList] = await Promise.all([
           RadianceDataService.getOrders(),
           RadianceDataService.getExpenses(),
           RadianceDataService.getBonuses(),
+          RadianceDataService.getServices(),
         ]);
         setOrders(oList);
         setExpenses(eList);
         setBonuses(bList);
+        setServices(sList);
       } catch (err) {
         console.error(err);
       } finally {
@@ -97,20 +101,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => onNavigate('/services')}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-orange-400 font-bold rounded-2xl text-xs border border-stone-700 transition-colors"
+          >
+            <Wrench className="w-4 h-4" />
+            Master Layanan ({services.filter(s => s.status === 'active').length})
+          </button>
           <button
             onClick={() => onNavigate('/kasir/new')}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-extrabold rounded-2xl text-xs shadow-lg shadow-orange-500/25 transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-extrabold rounded-2xl text-xs shadow-lg shadow-orange-500/25 transition-all"
           >
             <PlusCircle className="w-4 h-4" />
             Order Baru
           </button>
           <button
             onClick={() => onNavigate('/keuangan')}
-            className="flex items-center gap-1.5 px-4 py-2.5 bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold rounded-2xl text-xs transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold rounded-2xl text-xs transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4 text-orange-400" />
-            Laporan Keuangan
+            Keuangan
           </button>
         </div>
       </div>

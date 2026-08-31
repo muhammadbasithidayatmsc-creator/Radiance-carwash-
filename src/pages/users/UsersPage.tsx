@@ -286,7 +286,7 @@ export const UsersPage: React.FC = () => {
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-500/30 text-orange-400 font-extrabold text-sm flex items-center justify-center shrink-0">
-                    {p.name.substring(0, 2).toUpperCase()}
+                    {(p.name || 'U').substring(0, 2).toUpperCase()}
                   </div>
                 )}
 

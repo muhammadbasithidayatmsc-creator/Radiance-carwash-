@@ -3,6 +3,7 @@
  * Modular local-first facade backed by IndexedDB (Dexie.js)
  */
 import { AuthService } from './authService';
+import { ServiceService } from './serviceService';
 import { CustomerService } from './customerService';
 import { OrderService } from './orderService';
 import { PaymentService } from './paymentService';
@@ -78,18 +79,26 @@ export class RadianceDataService {
   static getImportHistory = CustomerService.getImportHistory;
   static clearImportHistory = CustomerService.clearImportHistory;
 
-  // Services & Orders
-  static getServices = OrderService.getServices;
-  static getServiceById = OrderService.getServiceById;
-  static saveService = OrderService.saveService;
-  static createService = OrderService.saveService;
+  // Services
+  static getServices = ServiceService.getServices;
+  static getServiceById = ServiceService.getServiceById;
+  static saveService = ServiceService.saveService;
+  static createService = ServiceService.saveService;
   static updateService = (arg1: any, arg2?: any) => {
     if (typeof arg1 === 'string') {
-      return OrderService.saveService({ ...arg2, id: arg1 });
+      return ServiceService.saveService({ ...arg2, id: arg1 });
     }
-    return OrderService.saveService(arg1);
+    return ServiceService.saveService(arg1);
   };
-  static deleteService = OrderService.deleteService;
+  static toggleServiceStatus = ServiceService.toggleServiceStatus;
+  static deleteService = ServiceService.deleteService;
+  static resetToDefaultServices = ServiceService.resetToDefaultServices;
+  static exportServicesToExcel = ServiceService.exportToExcel;
+  static exportPricelistToPdf = ServiceService.exportPricelistToPdf;
+  static parseExcelForImport = ServiceService.parseExcelForImport;
+  static commitImportServices = ServiceService.commitImportServices;
+
+  // Orders
   static getOrders = OrderService.getOrders;
   static getOrderById = OrderService.getOrderById;
   static getOrderByInvoice = OrderService.getOrderByInvoice;

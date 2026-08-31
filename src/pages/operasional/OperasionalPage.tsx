@@ -274,7 +274,7 @@ export const OperasionalPage: React.FC = () => {
               >
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center font-bold text-sm">
-                    {h.name.substring(0, 2).toUpperCase()}
+                    {(h.name || 'H').substring(0, 2).toUpperCase()}
                   </div>
                   <div>
                     <h3 className="font-bold text-white text-base">{h.name}</h3>

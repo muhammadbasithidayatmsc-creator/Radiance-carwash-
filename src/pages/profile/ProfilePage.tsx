@@ -257,7 +257,7 @@ export const ProfilePage: React.FC = () => {
             />
           ) : (
             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border-2 border-orange-500/30 text-orange-400 font-black text-3xl flex items-center justify-center shadow-lg">
-              {name ? name.substring(0, 2).toUpperCase() : user?.name?.substring(0, 2).toUpperCase() || 'U'}
+              {name ? name.substring(0, 2).toUpperCase() : user?.name ? user.name.substring(0, 2).toUpperCase() : 'U'}
             </div>
           )}
 
